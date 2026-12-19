@@ -1,0 +1,10 @@
+{"id": "ja_explain_specdec", "domain": "ja_chat", "max_tokens": 180, "prompt": "投機的デコーディング（Speculative Decoding）がLLMの生成速度を上げられる理由を、GPUのメモリ帯域と計算能力の観点から日本語でわかりやすく説明してください。"}
+{"id": "ja_math_bw", "domain": "ja_math", "max_tokens": 160, "prompt": "あるGPUのメモリ帯域は1008 GB/sです。1トークン生成するのに18.2 GBの重みを読む必要があるとき、理論上の最大スループットは何 tok/s になりますか？小数第1位まで計算し、最後に数値だけ答えてください。", "expect_regex": "55\\.4|55\\.3"}
+{"id": "ja_math_batball", "domain": "ja_math", "max_tokens": 160, "prompt": "バットとボールを合わせて1100円です。バットはボールより1000円高いです。ボールはいくらですか？根拠を簡潔に書いて最後に金額を答えてください。", "expect_regex": "50円|50"}
+{"id": "ja_logic_order", "domain": "ja_logic", "max_tokens": 128, "prompt": "太郎は花子より背が高く、次郎は花子より背が低い。三郎は太郎より背が高い。4人の中で2番目に背が低いのは誰ですか？理由を1文で添えて答えてください。", "expect_regex": "花子"}
+{"id": "ja_json_schema", "domain": "ja_agent", "max_tokens": 160, "prompt": "次の仕様に完全に従うJSONオブジェクトのみを出力してください（余計な説明文なし）。キーは tool と args。tool は \"run_bench\"、args は {\"target\": \"qwen3.8\", \"max_tokens\": 128} とすること。", "expect_regex": "\"tool\"\\s*:\\s*\"run_bench\".*\"max_tokens\"\\s*:\\s*128"}
+{"id": "ja_summary_tech", "domain": "ja_chat", "max_tokens": 160, "prompt": "CUDA Graph を使うと小バッチLLM推論が速くなる理由と、逆に動的な分岐がある投機的デコーディングで工夫が必要になる理由を、箇条書き3点で日本語で簡潔にまとめてください。"}
+{"id": "code_cpp_ringbuf", "domain": "code", "max_tokens": 220, "prompt": "C++20でstd::atomicを使ったシンプルなSingle-Producer Single-ConsumerのLockFreeQueueクラスを書いてください。", "expect_regex": "std::atomic|memory_order"}
+{"id": "code_python_bug", "domain": "code", "max_tokens": 160, "prompt": "次のPython関数のバグを1つ指摘し、修正版を書いてください:\ndef avg(nums):\n    return sum(nums) / len(nums)\n空リストが渡された場合も考慮してください。", "expect_regex": "len\\(nums\\)|if not nums|0"}
+{"id": "code_algo_twosum", "domain": "code", "max_tokens": 180, "prompt": "PythonでO(n)時間のTwo Sum関数 two_sum(nums, target) を書き、合計がtargetになる2要素のインデックスのタプルを返す実装を書いてください。", "expect_regex": "def two_sum|dict|\\{\\}"}
+{"id": "en_specdec_gdn", "domain": "en_tech", "max_tokens": 160, "prompt": "Briefly explain why rolling back recurrent state in a linear-attention hybrid model (like Gated DeltaNet) is trickier during tree-based speculative decoding than in standard KV-cache transformers."}

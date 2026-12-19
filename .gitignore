@@ -1,0 +1,65 @@
+# AMATERASU workspace (models, caches, build artifacts, user data, auth tokens)
+workspace/
+
+# Model weights, adapters, and binary caches
+*.ama
+*.amaple
+*.amamtp
+*.amae4
+*.amadf
+*.amadf2
+*.amadmtp
+*.amastate
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.bin
+*.npz
+*.onnx
+
+# Build & compiler artifacts
+*.obj
+*.o
+*.lib
+*.exp
+*.dll
+*.exe
+*.pdb
+*.ilk
+.ninja_log
+.ninja_deps
+build.ninja
+
+# Python & IDE / Agent local files
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.vscode/
+.idea/
+.agents/
+
+# Databases, logs, local reports, and personal dev notes
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.err
+AMATERASU_NOTES.txt
+AGENTS.md
+core/
+scripts/
+muse1.5/
+docs/AMATERASU_COCKPIT_SPEC.md
+docs/AMATERASU_NEXTGEN_PLAN.txt
+amaterasu_agent/test_phase1_cockpit.py
+amaterasu_bench/datasets/aa_hard_cache/
+amaterasu_bench/datasets/std_cache/
+devices.json
+sandboxes.json
+.env
+.env.*
