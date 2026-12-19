@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://huggingface.co/Akun777/Qwen4-35B-A3B-AMATERASU"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Pre--Quantized%20Models-ffd21e.svg" alt="Hugging Face Models" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-f5a623.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/CUDA-sm__89%20(RTX%204000)-76b900.svg" alt="CUDA sm_89" />
   <img src="https://img.shields.io/badge/Model-Qwen4--35B--A3B-e84a27.svg" alt="Qwen4-35B-A3B" />
@@ -88,18 +89,37 @@ python -B qwen4/qwen4_portable.py doctor
 python -B qwen4/qwen4_portable.py build
 ```
 
-### 3. モデルの用意
-変換済み `.ama` / `.amaple` / `.amamtp` を `workspace/models/` へ配置するか、Hugging Face の `Qwen/Qwen4-35B-A3B` からローカル変換します：
+### 3. モデルの用意（Hugging Face からダウンロード）
+
+変換・量子化済みのモデル一式（RTX 4090 向け `hq-fast-v3.ama` / 8–16GB 向け `16gb-i3.ama` / DFloat11 可逆圧縮 `.amaple` / `.amamtp` / Shortlist / BPE）を Hugging Face で公開しています：
+
+👉 **[Akun777/Qwen4-35B-A3B-AMATERASU (Hugging Face)](https://huggingface.co/Akun777/Qwen4-35B-A3B-AMATERASU)**
+
 ```powershell
-# 3-bit Block-GPTQ パック生成（16GB / 8GB 向け）
+pip install -U huggingface_hub
+
+# 一括ダウンロード（全モデル・DF11 PLE・MTP・Shortlist・BPE）
+hf download Akun777/Qwen4-35B-A3B-AMATERASU --local-dir workspace/models
+New-Item -ItemType Directory -Force -Path workspace/userdata | Out-Null
+Move-Item workspace/models/qwen4_shortlist_mix_20k_i4.bin workspace/userdata/ -Force
+```
+
+<details>
+<summary>VRAM に合わせて必要なモデルだけ個別に落とす場合 / 公式モデルからローカル変換する場合</summary>
+
+```powershell
+# 例: RTX 4090 (24GB) 向けのみダウンロード
+hf download Akun777/Qwen4-35B-A3B-AMATERASU qwen4-35b-a3b-hq-fast-v3.ama qwen4-35b-a3b-df11.amaple qwen4-35b-a3b.amamtp bpe_merges.bin qwen4_shortlist_mix_20k_i4.bin --local-dir workspace/models
+
+# 例: RTX 4060 / 4070 / 4080 (8-16GB) 向けのみダウンロード
+hf download Akun777/Qwen4-35B-A3B-AMATERASU qwen4-35b-a3b-16gb-i3.ama qwen4-35b-a3b-df11.amaple qwen4-35b-a3b.amamtp bpe_merges.bin qwen4_shortlist_mix_20k_i4.bin --local-dir workspace/models
+
+# （任意）公式 Qwen/Qwen4-35B-A3B から手元でローカル変換する場合:
 python -B qwen4/qwen4_gptq.py --moe-bits 3 --keep-i4-layers 23,25,26,27 --gptq-dir workspace/userdata/qwen4_gptq_i3_packs --skip-convert
-
-# .ama モデル変換
 python -B qwen4/qwen4_portable.py convert --profile int4-safe --nonmoe-int4 gdn_mid --gptq-dir workspace/userdata/qwen4_gptq_i3_packs --out workspace/models/qwen4-35b-a3b-16gb-i3.ama
-
-# Engram/PLE テーブルの DFloat11 可逆圧縮（38.15 GiB -> 25.49 GiB, -33.2%, 100% Bit-Exact）
 python -B qwen4/qwen4_portable.py compress-ple workspace/models/qwen4-35b-a3b-int4-gptq.amaple --out workspace/models/qwen4-35b-a3b-df11.amaple
 ```
+</details>
 
 ### 4. サーバー起動（OpenAI 互換 API）
 端末の VRAM / RAM に応じて `--kv-bits` / `--kv-resident` / `--moe-vram-layers` / `.amaple` / `.amamtp` が自動設定されます：
