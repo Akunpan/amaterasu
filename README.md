@@ -54,6 +54,19 @@
 
 - **DFloat11 可逆 `.amaple` (Engram / PLE) 圧縮**: `38.15 GiB → 25.49 GiB`（**`-33.2%` 削減**・圧縮 `26.9s`・`10.592 bits/elem`）。非圧縮 FP16 PLE と **JP / Code ともに 100% Bit-Exact 一致**・速度劣化ゼロ。
 
+### 長コンテキスト・Prefill / TTFT（RTX 4090 / `PREFILL_M=2048` + QSA Union FlashPrefill）
+
+|入力長|TTFT / Prefill 時間|Prefill スループット|Needle 検索 / 備考|
+|:-|-:|-:|:-|
+|**短文 (~50 tok)**|**32.9〜46.6 ms**|—|`hq-fast-v3.ama` (`kv=8b`, `df11.amaple`)|
+|**5K (5,008 tok)**|**464.6 ms**|**10,778 tok/s**|`M=2048` 16 倍数チャンク + GDN WY 融合|
+|**6K (6,001 tok)**|**482.8 ms**|**12,429 tok/s**|直後 Decode **`425.7 tok/s`**|
+|**10K (9,948 tok)**|**872.1 ms**|**11,406 tok/s**|**Needle PASS** (`AURORA-9427-KILN`)|
+|**16K (~16,000 tok)**|**1,549.2 ms**|**10,282 tok/s**|VRAM 常駐域 (`res=16384`) フルスピード|
+|**20K (~20,000 tok)**|**3,883.2 ms**|**5,240 tok/s**|**Needle PASS**（16K 超の Host Zero-Copy KV 退避域）|
+
+- **最大コンテキスト長**: `kv=8b`（FP8 KV, RTX 4090 既定）で **`262,144 tok` (256K)**、`kv=4b`（TQ4 KV）で最大 **`524,288 tok` (512K)** に対応（VRAM に直近 `16,384 tok` を常駐し、超過分は自動で Host Pinned Zero-Copy へ退避）。
+
 ### AA-Hard 90 問（GPQA-Diamond 25 / SuperGPQA-Hard 20 / AIME 25-26 25 / LiveCodeBench v6 20）
 
 |モデル|サイズ *(VRAM Payload)*|条件|GPQA-D|SuperGPQA|AIME25/26|LCB-v6|**Overall**|平均速度|trunc|
