@@ -25,8 +25,8 @@
 - **超高精度 RCO 最適配分 & 3-bit Block-GPTQ 量子化**
   - 24GB 向け `hq-fast-v3`（`20.85 GB`）は対 BF16 Teacher **PPL 保持率 99.74%**、AA-Hard 90 問単発 **`77.8%`**。
   - 8〜16GB 向け `16gb-i3`（`15.37 GB`）は 16GB VRAM に全 40 層完全常駐、8GB GPU + 16GB RAM でも自動ハイブリッド動作。
-- **OpenAI 互換 HTTP/SSE API ＋ 自律コーディング CLI (`code`)**
-  - `/v1/chat/completions`, `/v1/chat/batch`, `/v1/chat/fork`, `/v1/models`, Prefix Cache (`PrefixSlot`), Auto-Park/Wake 対応。
+- **OpenAI 互換 HTTP/SSE API（`tool_calls` JSON 対応）＋ 自律コーディング CLI (`code`)**
+  - `/v1/chat/completions`（SSE ストリーミング・OpenAI 厳密 `tool_calls` JSON 変換対応 → **Cline / Roo Code / OpenCode / Aider** 等の外部コーディングエージェントと直結可能）、`/v1/chat/batch`, `/v1/chat/fork`, `/v1/models`, マルチターン Prefix Cache (`PrefixSlot`), Auto-Park/Wake 対応。
 - **完全ポータブル隔離設計**
   - モデル・HuggingFace/CUDA キャッシュ・ビルド成果物・ベンチ履歴はすべて `workspace/` 配下に隔離されます。
 
@@ -54,16 +54,17 @@
 
 - **DFloat11 可逆 `.amaple` (Engram / PLE) 圧縮**: `38.15 GiB → 25.49 GiB`（**`-33.2%` 削減**・圧縮 `26.9s`・`10.592 bits/elem`）。非圧縮 FP16 PLE と **JP / Code ともに 100% Bit-Exact 一致**・速度劣化ゼロ。
 
-### 長コンテキスト・Prefill / TTFT（RTX 4090 / `PREFILL_M=2048` + QSA Union FlashPrefill）
+### 長コンテキスト・Prefill / Decode / TTFT（RTX 4090 / `PREFILL_M=2048` + QSA Union FlashPrefill）
 
-|入力長|TTFT / Prefill 時間|Prefill スループット|Needle 検索 / 備考|
-|:-|-:|-:|:-|
-|**短文 (~50 tok)**|**32.9〜46.6 ms**|—|`hq-fast-v3.ama` (`kv=8b`, `df11.amaple`)|
-|**5K (5,008 tok)**|**464.6 ms**|**10,778 tok/s**|`M=2048` 16 倍数チャンク + GDN WY 融合|
-|**6K (6,001 tok)**|**482.8 ms**|**12,429 tok/s**|直後 Decode **`425.7 tok/s`**|
-|**10K (9,948 tok)**|**872.1 ms**|**11,406 tok/s**|**Needle PASS** (`AURORA-9427-KILN`)|
-|**16K (~16,000 tok)**|**1,549.2 ms**|**10,282 tok/s**|VRAM 常駐域 (`res=16384`) フルスピード|
-|**20K (~20,000 tok)**|**3,883.2 ms**|**5,240 tok/s**|**Needle PASS**（16K 超の Host Zero-Copy KV 退避域）|
+|入力長|TTFT / Prefill 時間|Prefill スループット|直後 Decode 速度|Needle 検索 / 備考|
+|:-|-:|-:|-:|:-|
+|**短文 (~50 tok)**|**32.9〜46.6 ms**|—|**298.3〜316.8 tok/s**|`hq-fast-v3.ama` (`kv=8b`, `df11.amaple`)|
+|**5K (5,008 tok)**|**464.6 ms**|**10,778 tok/s**|**224.5 tok/s**|`M=2048` 16 倍数チャンク + GDN WY 融合|
+|**6K (6,001 tok)**|**482.8 ms**|**12,429 tok/s**|**425.7 tok/s**|VRAM 常駐域 (`res=16384`)|
+|**10K (9,948 tok)**|**872.1 ms**|**11,406 tok/s**|**215.4 tok/s**|**Needle PASS** (`AURORA-9427-KILN`)|
+|**16K (15,882 tok)**|**1,423.1 ms**|**11,160 tok/s**|**109.7 tok/s**|VRAM 常駐域上限 (`res=16384`, `tau=2.17`)|
+|**20K (~20,000 tok)**|**3,883.2 ms**|**5,240 tok/s**|—|**Needle PASS**（16K 超の Host Zero-Copy KV 退避域）|
+|**32K (32,684 tok)**|**8,006.1 ms**|**4,082 tok/s**|**91.9 tok/s**|**Needle PASS** (`APEX-9374-DAWN`, `tau=2.24`, `kv=16b`)|
 
 - **最大コンテキスト長**: `kv=8b`（FP8 KV, RTX 4090 既定）で **`262,144 tok` (256K)**、`kv=4b`（TQ4 KV）で最大 **`524,288 tok` (512K)** に対応（VRAM に直近 `16,384 tok` を常駐し、超過分は自動で Host Pinned Zero-Copy へ退避）。
 
@@ -76,12 +77,12 @@
 |**`16gb-i3.ama`** *(36×I3 + 4×I4)*|**15.37 GB** *(14.43 GB)*|`low/8K, b1, MTP`|80.0%|75.0%|76.0%|25.0%|**64.0%**|**289.3 tok/s**|**0**|
 |`hq-fast.ama` *(Fork4 + Agentic)*|20.16 GB *(19.21 GB)*|`high/16K, fork=4, repair+fuzz`|88.0%|85.0%|84.0%|**65.0%**|**80.5%**|435.6 eff tok/s|22|
 
-### 対 BF16 Teacher パリティ（3 ドメイン計測）
+### 対 BF16 Teacher パリティ（3 ドメイン計測：Top-1 / Top-4 / KL Divergence / PPL 比）
 
-|モデル|JP Top-1 / PPL比|Code Top-1 / PPL比|Math Top-1 / PPL比|最大 PPL 比|
-|:-|:-:|:-:|:-:|:-:|
-|**`hq-fast-v3.ama`** (`20.85 GB`)|91.39% / `1.0026x`|94.82% / `1.0026x`|96.55% / `0.9956x`|**`1.0026x` (保持 99.74%)**|
-|**`16gb-i3.ama`** (`15.37 GB`)|91.13% / `1.0012x`|94.48% / `1.0049x`|95.87% / `0.9913x`|**`1.0049x` (保持 99.52%)**|
+|モデル|JP (Top-1 / KL / PPL比)|Code (Top-1 / KL / PPL比)|Math (Top-1 / KL / PPL比)|**平均 / 最大 KL**|**最大 PPL 比**|
+|:-|:-:|:-:|:-:|:-:|:-:|
+|**`hq-fast-v3.ama`** (`20.85 GB`)|91.39% / `0.0474` / `1.0026x`<br>*(Top-4: 99.49%)*|94.82% / `0.0273` / `1.0026x`<br>*(Top-4: 99.89%)*|96.55% / `0.0189` / `0.9956x`<br>*(Top-4: 99.94%)*|**`0.0312` / `0.0474`**|**`1.0026x` (保持 99.74%)**|
+|**`16gb-i3.ama`** (`15.37 GB`)|91.13% / `0.0553` / `1.0012x`<br>*(Top-4: 99.49%)*|94.48% / `0.0314` / `1.0049x`<br>*(Top-4: 99.87%)*|95.87% / `0.0237` / `0.9913x`|**`0.0368` / `0.0553`**|**`1.0049x` (保持 99.52%)**|
 
 ### 日本語 簡体字・異言語・英語混入率（`T=0.6`, `MTP k4+dk35`）
 
